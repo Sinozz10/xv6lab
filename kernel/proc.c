@@ -132,6 +132,16 @@ found:
     return 0;
   }
 
+  //task 2 extras
+  p->usyscall = (struct usyscall *)kalloc(); // allocate memory
+  if(p->usyscall == 0){ // check if allocation failed
+    freeproc(p); // free the process structure and its resources
+    release(&p->lock); // release the lock before returning
+    return 0; // return 0 for failure
+  }
+  memset(p->usyscall, 0, PGSIZE); // zero el bt3 kolha
+  p->usyscall->pid = p->pid; // set the pid field of the usyscall structure to the process's pid
+  
   // An empty user page table.
   p->pagetable = proc_pagetable(p);
   if(p->pagetable == 0){
@@ -158,6 +168,10 @@ freeproc(struct proc *p)
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
+  //task 2 extras
+  if(p->usyscall)
+    kfree((void*)p->usyscall);
+  p->usyscall = 0;
   if(p->pagetable)
     proc_freepagetable(p->pagetable, p->sz);
   p->pagetable = 0;
@@ -202,6 +216,15 @@ proc_pagetable(struct proc *p)
     return 0;
   }
 
+  //task 2 extras
+  if(mappages(pagetable, USYSCALL, PGSIZE,
+              (uint64)(p->usyscall), PTE_R | PTE_U) < 0){
+    uvmunmap(pagetable, TRAMPOLINE, 1, 0);
+    uvmunmap(pagetable, TRAPFRAME, 1, 0);
+    uvmfree(pagetable, 0);
+    return 0;
+  }
+
   return pagetable;
 }
 
@@ -212,6 +235,8 @@ proc_freepagetable(pagetable_t pagetable, uint64 sz)
 {
   uvmunmap(pagetable, TRAMPOLINE, 1, 0);
   uvmunmap(pagetable, TRAPFRAME, 1, 0);
+  //task 2 extras
+  uvmunmap(pagetable, USYSCALL, 1, 0); // free the user syscall page mapping
   uvmfree(pagetable, sz);
 }
 

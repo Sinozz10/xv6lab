@@ -100,6 +100,8 @@ struct proc {
   uint64 sz;                   // Size of process memory (bytes)
   pagetable_t pagetable;       // User page table
   struct trapframe *trapframe; // data page for trampoline.S
+  //task 2 extras
+  struct usyscall *usyscall;   // -> User syscall structure (leh hena? - 3ashan bt-get grouped m3 lifecycle twin bt3aha , kol haga by3mloha m3 b3d)
   struct context context;      // swtch() here to run process
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
