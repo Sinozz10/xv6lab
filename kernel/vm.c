@@ -144,7 +144,36 @@ walkaddr(pagetable_t pagetable, uint64 va)
 #if defined(LAB_PGTBL) || defined(SOL_MMAP) || defined(SOL_COW)
 void
 vmprint(pagetable_t pagetable) {
-  // your code here
+  printf("page table %p\n", pagetable);
+  for(int i = 0; i < 512; i++){
+    pte_t pte = pagetable[i];
+    uint64 va = ((uint64)i << (9 + 9 + 12)); //based on figure 3.2 in the book 
+    if(!(pte & PTE_V)) continue; //skip invalid entries
+    printf(" ..%p: pte %p pa %p\n", (void*)va, (void*)pte, (void*)PTE2PA(pte));
+
+    if((pte & (PTE_R|PTE_W|PTE_X)) == 0){
+      // this PTE in root table points to a lower-level page table.
+      // uint64 child = PTE2PA(pte);
+      pagetable_t pagetable1 = (pagetable_t)PTE2PA(pte);
+      for(int j = 0; j < 512; j++){
+        pte_t pte1 = pagetable1[j];
+        uint64 va1 = va | ((uint64)j << (9 + 12));
+        if(!(pte1 & PTE_V)) continue; //skip invalid entries
+        printf(" .. ..%p: pte %p pa %p\n", (void*)va1, (void*)pte1, (void*)PTE2PA(pte1));
+
+        if((pte1 & (PTE_R|PTE_W|PTE_X)) == 0){
+          // this PTE in middle table points to a lower-level page table.
+          pagetable_t pagetable2 = (pagetable_t)PTE2PA(pte1);
+          for(int k = 0; k < 512; k++){
+            pte_t pte2 = pagetable2[k];
+            uint64 va2 = va1 | ((uint64)k << (12));
+            if(!(pte2 & PTE_V)) continue; //skip invalid entries
+            printf(" .. .. ..%p: pte %p pa %p\n", (void*)va2, (void*)pte2, (void*)PTE2PA(pte2));
+          }
+        } 
+      }
+    } 
+  }
 }
 #endif
 
