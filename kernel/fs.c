@@ -473,7 +473,7 @@ bmap(struct inode *ip, uint bn)
       }
     } 
     brelse(bp);
-    return adder;
+    return addr;
   }
 
   panic("bmap: out of range");
@@ -505,6 +505,31 @@ itrunc(struct inode *ip)
     brelse(bp);
     bfree(ip->dev, ip->addrs[NDIRECT]);
     ip->addrs[NDIRECT] = 0;
+  }
+
+  if(ip->addrs[NDIRECT + 1]){
+    struct buf *bp_OUTER;
+    uint *a_OUTER;
+    bp_OUTER = bread(ip->dev,ip->addrs[NDIRECT + 1]);
+    a_OUTER = (uint*)bp_OUTER->data;
+
+    for(i =0; i<NINDIRECT; i++){
+      if(a_OUTER[i]){
+        bp = bread(ip->dev, a_OUTER[i]);
+        a = (uint*)bp->data;
+        for(j = 0; j < NINDIRECT; j++){
+          if(a[j])
+            bfree(ip->dev, a[j]);
+        }
+        brelse(bp);
+        bfree(ip->dev, a_OUTER[i]);
+        a_OUTER[i] = 0;
+      }
+    }
+    brelse(bp_OUTER);
+    bfree(ip->dev,ip->addrs[NDIRECT +1]);
+    ip->addrs[NDIRECT + 1] = 0;
+
   }
 
   ip->size = 0;
