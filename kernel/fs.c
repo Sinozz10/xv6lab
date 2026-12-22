@@ -499,8 +499,9 @@ itrunc(struct inode *ip)
     bp = bread(ip->dev, ip->addrs[NDIRECT]);
     a = (uint*)bp->data;
     for(j = 0; j < NINDIRECT; j++){
-      if(a[j])
+      if(a[j]){
         bfree(ip->dev, a[j]);
+      }
     }
     brelse(bp);
     bfree(ip->dev, ip->addrs[NDIRECT]);
@@ -518,8 +519,9 @@ itrunc(struct inode *ip)
         bp = bread(ip->dev, a_OUTER[i]);
         a = (uint*)bp->data;
         for(j = 0; j < NINDIRECT; j++){
-          if(a[j])
+          if(a[j]){
             bfree(ip->dev, a[j]);
+          }
         }
         brelse(bp);
         bfree(ip->dev, a_OUTER[i]);
